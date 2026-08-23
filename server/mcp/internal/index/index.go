@@ -416,10 +416,6 @@ func (s *Store) Hot(halfLifeDays, minScore float64) []HotEntry {
 	return out
 }
 
-func (s *Store) SaveAccess() error {
-	return nil
-}
-
 func (s *Store) KindCounts() map[string]int {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -98,6 +98,27 @@ func TestCommentAppendDoesNotChangeStatus(t *testing.T) {
 	}
 }
 
+func TestSameStatusIsIdempotent(t *testing.T) {
+	s, err := New(t.TempDir(), 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.Close)
+	id, err := s.Append("bot", "x", "x", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Update(id, StatusPending, "", "", nil, nil); err != nil {
+		t.Fatalf("pending → pending should succeed: %v", err)
+	}
+	if err := s.Update(id, StatusReviewing, "", "", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Update(id, StatusReviewing, "", "", nil, nil); err != nil {
+		t.Fatalf("reviewing → reviewing should succeed: %v", err)
+	}
+}
+
 func TestStatusMachineIrreversible(t *testing.T) {
 	s, err := New(t.TempDir(), 7)
 	if err != nil {

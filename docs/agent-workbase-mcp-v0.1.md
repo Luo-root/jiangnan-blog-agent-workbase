@@ -1301,7 +1301,7 @@ pending → done | abandoned              # 看板拖拽一步到位，跳过 re
 | `done` | 已完成（审核通过） |
 | `abandoned` | 已废弃（不再需要处理） |
 
-状态机 **不可逆**：`done` / `abandoned` 不能拖回 `pending` / `reviewing`；`reviewing` 不能拖回 `pending`。看板拖到非法列必须拒绝并提示，卡片留在原列。终态条目仍可改正文 / 追加评论，直到 retention 删除。
+状态机 **不可逆**：`done` / `abandoned` 不能拖回 `pending` / `reviewing`；`reviewing` 不能拖回 `pending`。看板拖到非法列必须拒绝并提示，卡片留在原列。同状态（`from == to`）幂等成功。终态条目仍可改正文 / 追加评论，直到 retention 删除。
 
 ### 16.4 卡片：先预览再编辑
 
@@ -1475,6 +1475,7 @@ expected_base 校验 + diff preview + 完整 ours 后再 3-way + 冲突停止
 | 目标文件在 base_commit 后无修改 | 完整 ours 直接落盘 |
 | 目标文件有修改但无冲突 | 3-way（完整 ours vs HEAD）后 apply |
 | 3-way 文本冲突 | conflict，保留 proposal |
+| 有 `base_commit` + git_dir，但 `git show base:path` 失败 | conflict（`base_commit_unreadable`）。**不**把工作区当前文件当祖先，3-way 祖先必须是 git 对象 |
 | 3-way frontmatter 内部冲突 | conflict（结构化字段不自动合并） |
 | create_file / register_item 且路径已存在（含落盘前再 stat） | conflict，禁止互相覆盖 |
 | create_file / register_item 且路径不存在 | 直接落盘，不走 merge |

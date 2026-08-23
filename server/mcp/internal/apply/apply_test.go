@@ -260,6 +260,45 @@ func TestThreeWayConflict(t *testing.T) {
 	}
 }
 
+func TestFileAtBaseUnreadableConflicts(t *testing.T) {
+	work, gitDir, run := gitRepo(t)
+	note := filepath.Join(work, "部署溯源", "n.md")
+	if err := os.MkdirAll(filepath.Dir(note), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(note, []byte("# N\n\nbody\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	run("add", ".")
+	run("commit", "-m", "base")
+	before, err := os.ReadFile(note)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	p := &proposal.Proposal{
+		ID:         "prop_20260823_001",
+		BaseCommit: "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+		Target:     proposal.Target{Type: "note", Path: "部署溯源/n.md"},
+		Operation:  proposal.Operation{Type: "append"},
+		Payload:    proposal.Payload{Content: "should-not-land"},
+	}
+	r, err := Apply(p, Deps{VaultRoot: work, GitDir: gitDir})
+	if err == nil || !strings.Contains(err.Error(), "base_commit_unreadable") {
+		t.Fatalf("want base_commit_unreadable, got receipt=%+v err=%v", r, err)
+	}
+	if r == nil || r.Status != proposal.StatusConflict {
+		t.Fatalf("want conflict receipt, got %+v", r)
+	}
+	after, _ := os.ReadFile(note)
+	if string(after) != string(before) {
+		t.Fatalf("worktree mutated: %q", after)
+	}
+	if strings.Contains(string(after), "should-not-land") {
+		t.Fatal("payload leaked onto disk")
+	}
+}
+
 func TestFrontmatterConflict(t *testing.T) {
 	if !frontmatterConflict("---\n<<<<<<< HEAD\nx: 1\n---\nbody\n") {
 		t.Fatal("want frontmatter conflict")

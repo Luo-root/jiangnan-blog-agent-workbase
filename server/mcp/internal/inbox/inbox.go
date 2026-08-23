@@ -38,7 +38,7 @@ func validStatus(s Status) bool {
 
 func canTransit(from, to Status) bool {
 	if from == to {
-		return true
+		return true // 同状态幂等，看板重复拖到当前列不报错
 	}
 	switch from {
 	case StatusPending:
@@ -73,6 +73,7 @@ type Summary struct {
 	Description  string    `json:"description"`
 	Summary      string    `json:"summary"`
 	Status       Status    `json:"status"`
+	Tags         []string  `json:"tags,omitempty"`
 	CommentCount int       `json:"comment_count"`
 }
 
@@ -191,6 +192,7 @@ func (s *Store) List() ([]Summary, error) {
 			Description:  descriptionOf(item.Content),
 			Summary:      summarise(item.Content),
 			Status:       item.Status,
+			Tags:         item.Tags,
 			CommentCount: len(item.Comments),
 		})
 	}

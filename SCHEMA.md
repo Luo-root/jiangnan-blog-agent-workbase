@@ -998,9 +998,11 @@ pending      → done | abandoned
 
 ```text
 reviewing  → pending
-done       → 任何状态
-abandoned  → 任何状态
+done       → 其它状态（done → done 幂等成功）
+abandoned  → 其它状态（abandoned → abandoned 幂等成功）
 ```
+
+同状态幂等：`from == to` 成功，不报错。看板重复拖到当前列不算非法。
 
 终态仍可改 `title` / `content` / `tags` / 追加 `comment`，直到 retention 删除。非法拖拽 / 非法 `status` → `invalid status transition: <from> → <to>`，条目留在原状态。
 
@@ -1040,9 +1042,10 @@ abandoned  → 任何状态
 | `status` | string | yes | 当前状态 |
 | `title` | string | no | 标题 |
 | `summary` | string | yes | content 首行或前 80 字 |
+| `description` | string | no | 正文摘要（看板副文案）。空则前端回落 `summary` |
 | `created_at` | RFC3339 | yes | 创建时间 |
 | `created_by` | string | yes | 客户端 id |
-| `tags` | []string | no | 标签 |
+| `tags` | []string | no | 标签。无标签时省略 |
 | `comment_count` | int | yes | 评论条数。全文只在 `inbox.get` |
 
 列表**不**返回 `warnings` / `comments` 全文（看板只要摘要）。敏感命中看 `inbox.get` / `inbox.append` / `inbox.update`。
@@ -1395,7 +1398,11 @@ conflict = 暂停态（不是终态，可回到 approved 重试）
 
 没有 `pending → conflict`：创建时校验失败是控制层拒绝，不写 receipt。3-way 只发生在用户点同意、进入 `approved` 之后。
 
-终态：`applied` / `rejected`。这两态 **禁止** `proposal.update`、禁止再批准、禁止再 apply。要再改正式正文 → 开新 proposal。
+终态：`applied` / `rejected`。这两态 **禁止** `proposal.update`，禁止再 apply 写盘。要再改正式正文 → 开新 proposal。
+
+对已 `applied` 的条目再点批准：**幂等**，返回现有 receipt 并标 `replayed=true`，**不**再写盘、不新 commit。这不是「禁止再批准报错」，是安全的重复提交。`rejected` 再批准仍拒绝。
+
+apply 时若 proposal 带了 `base_commit` 且配置了 `git_dir`，祖先必须能 `git show <base>:<path>` 读到。读失败 → `conflict` + `base_commit_unreadable`，**不**用工作区当前文件顶上。无 git_dir 或无 base_commit 才读磁盘（无仓库的本地路径）。
 
 `conflict` 是**暂停态**——用户或 Agent 编辑 payload 后救回 `approved`。救回时**重读当前 HEAD 作为新 `base_commit`**（旧 base 大概率已经过时）。也可以明确「只改 payload、不换 base」——再冲突就再停。默认换 base。`pending` / `conflict` 可追加评论；评论不改 status。
 

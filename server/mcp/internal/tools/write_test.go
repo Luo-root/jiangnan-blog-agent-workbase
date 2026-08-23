@@ -2,11 +2,13 @@ package tools
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Luo-root/jiangnan-blog-agent-workbase/mcp/internal/comment"
 	"github.com/Luo-root/jiangnan-blog-agent-workbase/mcp/internal/config"
@@ -210,6 +212,55 @@ func TestProposalUpdatePendingAndTerminal(t *testing.T) {
 	}))).errText(t)
 	if !strings.Contains(msg, "terminal or in-flight") {
 		t.Fatalf("terminal: %q", msg)
+	}
+}
+
+func TestInboxListTagsSinceLimit(t *testing.T) {
+	r, _ := setupWrite(t)
+	first := wrap(r.handleInboxAppend(context.Background(), callReq(map[string]any{
+		"content": "old item",
+		"title":   "old",
+		"tags":    []any{"ux"},
+	}))).mapOK(t)
+	oldID, _ := first["id"].(string)
+	_ = wrap(r.handleInboxAppend(context.Background(), callReq(map[string]any{
+		"content": "new item",
+		"title":   "new",
+		"tags":    []any{"deploy"},
+	}))).mapOK(t)
+
+	listed := wrap(r.handleInboxList(context.Background(), callReq(map[string]any{}))).mapOK(t)
+	items := asMaps(listed["items"])
+	if len(items) != 2 {
+		t.Fatalf("want 2 items, got %#v", listed["items"])
+	}
+	foundTags := false
+	for _, m := range items {
+		if m["id"] == oldID {
+			if fmt.Sprint(m["tags"]) != "[ux]" {
+				t.Fatalf("tags missing on list: %#v", m["tags"])
+			}
+			foundTags = true
+		}
+	}
+	if !foundTags {
+		t.Fatal("old item not in list")
+	}
+
+	limited := wrap(r.handleInboxList(context.Background(), callReq(map[string]any{"limit": 1}))).mapOK(t)
+	if n := len(asMaps(limited["items"])); n != 1 {
+		t.Fatalf("limit=1 got %d", n)
+	}
+
+	future := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
+	empty := wrap(r.handleInboxList(context.Background(), callReq(map[string]any{"since": future}))).mapOK(t)
+	if n := len(asMaps(empty["items"])); n != 0 {
+		t.Fatalf("since future should be empty, got %#v", empty["items"])
+	}
+
+	msg := wrap(r.handleInboxList(context.Background(), callReq(map[string]any{"since": "not-a-date"}))).errText(t)
+	if !strings.Contains(msg, "invalid_argument") {
+		t.Fatalf("bad since: %q", msg)
 	}
 }
 

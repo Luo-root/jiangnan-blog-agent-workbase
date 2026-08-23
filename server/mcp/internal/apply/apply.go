@@ -141,9 +141,10 @@ func Apply(p *proposal.Proposal, deps Deps) (*proposal.Receipt, error) {
 func fileAtBase(deps Deps, rel, abs, base string) (string, error) {
 	if deps.GitDir != "" && base != "" {
 		text, err := Show(deps.GitDir, base, rel)
-		if err == nil {
-			return text, nil
+		if err != nil {
+			return "", fmt.Errorf("base_commit_unreadable")
 		}
+		return text, nil
 	}
 	b, err := os.ReadFile(abs)
 	if err != nil {

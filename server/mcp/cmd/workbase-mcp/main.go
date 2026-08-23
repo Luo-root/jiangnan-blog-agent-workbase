@@ -81,7 +81,6 @@ func main() {
 	}
 
 	if *reindexOnly {
-		_ = idx.SaveAccess()
 		log.Println("reindex done")
 		return
 	}
@@ -171,9 +170,6 @@ func main() {
 	defer cancel()
 	_ = mcpHTTPServer.Shutdown(shutdownCtx)
 	_ = adminSrv.Shutdown(shutdownCtx)
-	if err := idx.SaveAccess(); err != nil {
-		log.Printf("WARN: save access: %v", err)
-	}
 	log.Println("bye")
 }
 

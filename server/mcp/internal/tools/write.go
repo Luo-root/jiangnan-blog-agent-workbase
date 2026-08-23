@@ -422,6 +422,19 @@ func (r *depsHolder) handleInboxList(ctx context.Context, req mcp.CallToolReques
 	}
 	status := req.GetString("status", "all")
 	createdBy := req.GetString("created_by", "")
+	since := req.GetString("since", "")
+	limit := req.GetInt("limit", 50)
+	if limit <= 0 {
+		limit = 50
+	}
+	var sinceT time.Time
+	if since != "" {
+		parsed, err := time.Parse(time.RFC3339, since)
+		if err != nil {
+			return mcp.NewToolResultError("invalid_argument: since"), nil
+		}
+		sinceT = parsed
+	}
 	out := make([]map[string]any, 0, len(items))
 	for _, it := range items {
 		if status != "" && status != "all" && string(it.Status) != status {
@@ -430,17 +443,26 @@ func (r *depsHolder) handleInboxList(ctx context.Context, req mcp.CallToolReques
 		if createdBy != "" && it.CreatedBy != createdBy {
 			continue
 		}
-		out = append(out, map[string]any{
+		if !sinceT.IsZero() && it.CreatedAt.Before(sinceT) {
+			continue
+		}
+		item := map[string]any{
 			"id":            it.ID,
 			"created_at":    it.CreatedAt.Format(time.RFC3339),
-			"updated_at":    it.UpdatedAt.Format(time.RFC3339),
 			"created_by":    it.CreatedBy,
 			"title":         it.Title,
 			"description":   it.Description,
 			"summary":       it.Summary,
 			"status":        it.Status,
 			"comment_count": it.CommentCount,
-		})
+		}
+		if len(it.Tags) > 0 {
+			item["tags"] = it.Tags
+		}
+		out = append(out, item)
+		if len(out) >= limit {
+			break
+		}
 	}
 	return jsonResult(map[string]any{"items": out}), nil
 }

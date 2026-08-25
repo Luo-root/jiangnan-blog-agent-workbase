@@ -108,11 +108,6 @@ fi
 
 # 写 Caddyfile（与 deploy/caddyfile 同步）
 cat > "$CADDYFILE" <<EOF
-{
-    # 443 放行且证书签发前，不要把 HTTP 308 到打不开的 HTTPS
-    auto_https disable_redirects
-}
-
 www.jiangnanstudio.cloud, jiangnanstudio.cloud {
     root * $PUBLIC_DIR
     encode gzip zstd
@@ -170,7 +165,7 @@ echo "  服务目录: $PUBLIC_DIR (Caddy root)"
 echo "  日志目录: $LOG_DIR"
 echo "  域名: jiangnanstudio.cloud / www.jiangnanstudio.cloud"
 echo
-echo "  当前 Caddy 关闭 HTTP→HTTPS 跳转；443 放行且证书签发后再删 auto_https disable_redirects"
+echo "  Caddy 自动 HTTPS（前提：安全组放行 80/443，域名 A 记录已指本机）"
 echo "  验证: systemctl status caddy"
 echo "  查看: tail -f $LOG_DIR/update.log"
 echo "================================================"

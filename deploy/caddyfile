@@ -4,15 +4,9 @@
 #  也可手动复制：Caddyfile 路径 → /etc/caddy/Caddyfile
 # ============================================================
 
-{
-	# 备案已过，但 443 外网仍超时、Let's Encrypt 尚未签发。
-	# 关掉 HTTP→HTTPS 跳转，否则域名会被 308 进打不开的 HTTPS。
-	# 证书签下来且 443 放行后，删掉这一行即可恢复自动跳转。
-	auto_https disable_redirects
-}
-
 # 1) 主域 + www 都直接服务静态文件
-#    Caddy 自动申请/续期 Let's Encrypt 证书（跳转关闭期间仍会尝试签发）
+#    Caddy 自动申请/续期 Let's Encrypt 证书，HTTP 308 到 HTTPS
+#    主域 + www 同一 site block，不要再加 www 重定向（地址会冲突）
 www.jiangnanstudio.cloud, jiangnanstudio.cloud {
 	root * /home/studio/app/public
 	encode gzip zstd
@@ -25,7 +19,7 @@ www.jiangnanstudio.cloud, jiangnanstudio.cloud {
 	header @assets Cache-Control "public, max-age=2592000, immutable"
 }
 
-# 2) IP 直连兜底（Host 不是域名时走这里）
+# 2) IP 直连兜底（Host 不是域名时走这里，不跳 HTTPS）
 :80 {
 	root * /home/studio/app/public
 	encode gzip zstd

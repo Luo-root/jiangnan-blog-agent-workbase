@@ -36,7 +36,7 @@ git push origin main
    - `rsync -a --delete repo/dist/ /home/studio/app/public/`
    - 清理超过 2 个的 `repo.old.*` 备份
 
-完成后访问 VPS 临时 IP 验证（备案通过后改用域名）。
+完成后访问 `http://jiangnanstudio.cloud` 验证。HTTPS 等 443 放行且证书签发后再开跳转（Caddyfile 里 `auto_https disable_redirects`）。
 
 ## VPS 端关键路径
 

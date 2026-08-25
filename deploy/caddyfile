@@ -4,26 +4,31 @@
 #  也可手动复制：Caddyfile 路径 → /etc/caddy/Caddyfile
 # ============================================================
 
-# 1) 主域 + www 都直接服务静态文件
-#    Caddy 自动申请/续期 Let's Encrypt 证书
-#    （备案通过前证书会申请失败，属预期；备案通过后自动成功）
-www.jiangnanstudio.cloud, jiangnanstudio.cloud {
-    root * /home/studio/app/public
-    encode gzip zstd
-    try_files {path} {path}/ /index.html
-    file_server
-    header {
-        Cache-Control "public, max-age=2592000"
-    }
-    @assets path /assets/*
-    header @assets Cache-Control "public, max-age=2592000, immutable"
+{
+	# 备案已过，但 443 外网仍超时、Let's Encrypt 尚未签发。
+	# 关掉 HTTP→HTTPS 跳转，否则域名会被 308 进打不开的 HTTPS。
+	# 证书签下来且 443 放行后，删掉这一行即可恢复自动跳转。
+	auto_https disable_redirects
 }
 
-# 2) 备案期间临时纯 IP + 80 端口直连验收
-#    （不经过域名，绕过未备案拦截；备案通过后删掉此块即可恢复域名 HTTPS）
+# 1) 主域 + www 都直接服务静态文件
+#    Caddy 自动申请/续期 Let's Encrypt 证书（跳转关闭期间仍会尝试签发）
+www.jiangnanstudio.cloud, jiangnanstudio.cloud {
+	root * /home/studio/app/public
+	encode gzip zstd
+	try_files {path} {path}/ /index.html
+	file_server
+	header {
+		Cache-Control "public, max-age=2592000"
+	}
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=2592000, immutable"
+}
+
+# 2) IP 直连兜底（Host 不是域名时走这里）
 :80 {
-    root * /home/studio/app/public
-    encode gzip zstd
-    try_files {path} {path}/ /index.html
-    file_server
+	root * /home/studio/app/public
+	encode gzip zstd
+	try_files {path} {path}/ /index.html
+	file_server
 }

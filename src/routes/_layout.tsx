@@ -38,6 +38,14 @@ function LayoutComponent() {
           <p className="font-mono text-xs tracking-widest text-muted-foreground">
             静识 · OBSIDIAN DRIVEN · 用 MARKDOWN 连接思想
           </p>
+          <a
+            href="https://beian.miit.gov.cn/"
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono text-xs tracking-widest text-muted-foreground transition-colors hover:text-foreground"
+          >
+            赣ICP备2025054823号
+          </a>
         </div>
       </footer>
       <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
